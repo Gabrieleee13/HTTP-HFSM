@@ -73,6 +73,27 @@ impl IncrementalHttpParser {
 
         valid_method && valid_version
     } 
+
+    fn trim_ascii_whitespace(mut slice: &[u8]) -> &[u8] {
+        while let Some((&first, rest)) = slice.split_first() {
+            if first == b' ' || first == b'\t' {
+                slice = rest;
+            } else {
+                break;
+            }
+        }
+
+        while let Some((&last, rest)) = slice.split_last() {
+            if last == b' ' || last == b'\t' {
+                slice = rest;
+            } else {
+                break;
+            }
+        }
+
+        slice
+    }
+
 }
 
 impl Default for IncrementalHttpParser {
