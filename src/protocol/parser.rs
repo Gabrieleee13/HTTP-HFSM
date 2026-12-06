@@ -1,5 +1,5 @@
-use bytes::Bytes;
 use crate::protocol::types::ProtocolEvent;
+use bytes::Bytes;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ParseStep {
@@ -72,7 +72,7 @@ impl IncrementalHttpParser {
         let valid_version = version == b"HTTP/1.1" || version == b"HTTP/1.0";
 
         valid_method && valid_version
-    } 
+    }
 
     fn trim_ascii_whitespace(mut slice: &[u8]) -> &[u8] {
         while let Some((&first, rest)) = slice.split_first() {
@@ -93,7 +93,6 @@ impl IncrementalHttpParser {
 
         slice
     }
-
 }
 
 impl Default for IncrementalHttpParser {
