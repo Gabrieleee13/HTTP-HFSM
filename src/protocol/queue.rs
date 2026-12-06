@@ -44,4 +44,27 @@ impl<T, const N: usize> BoundedFifoQueue<T, N> {
     pub fn head(&self) -> Option<&T> {
         self.inner.front()
     }
+
+    pub fn enqueue(&mut self, item: T) -> Result<EnqueueOutcome, QueueError> {
+        if self.inner.len() >= N {
+            return Err(QueueError::CapacityExceeded);
+        }
+        self.inner.push_back(item);
+        if self.inner.len() == N {
+            Ok(EnqueueOutcome::CapacityReached)
+        } else {
+            Ok(EnqueueOutcome::HasRemainingCapacity)
+        }
+    }
+
+    pub fn dequeue(&mut self) -> Result<T, QueueError> {
+        self.inner.pop_front().ok_or(QueueError::EmptyQueue)
+    }
+
+}
+
+impl<T, const N: usize> Default for BoundedFifoQueue<T, N> {
+    fn default() -> Self {
+        Self::new()
+    }
 }
