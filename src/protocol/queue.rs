@@ -15,8 +15,10 @@ pub struct BoundedFifoQueue<T, const N: usize> {
 }
 
 impl<T, const N: usize> BoundedFifoQueue<T, N> {
-
-    const _ASSERT_NON_ZERO_CAPACITY: () = assert!(N >= 1, "Il parametro di capacità N della coda FIFO deve soddisfare N >= 1");
+    const _ASSERT_NON_ZERO_CAPACITY: () = assert!(
+        N >= 1,
+        "Il parametro di capacità N della coda FIFO deve soddisfare N >= 1"
+    );
 
     pub fn new() -> Self {
         let () = Self::_ASSERT_NON_ZERO_CAPACITY;
@@ -26,7 +28,7 @@ impl<T, const N: usize> BoundedFifoQueue<T, N> {
     }
 
     #[inline]
-    pub fn len(&self) -> usize { 
+    pub fn len(&self) -> usize {
         self.inner.len()
     }
 
@@ -40,7 +42,7 @@ impl<T, const N: usize> BoundedFifoQueue<T, N> {
         self.inner.len() == N
     }
 
-        #[inline]
+    #[inline]
     pub fn head(&self) -> Option<&T> {
         self.inner.front()
     }
@@ -60,7 +62,6 @@ impl<T, const N: usize> BoundedFifoQueue<T, N> {
     pub fn dequeue(&mut self) -> Result<T, QueueError> {
         self.inner.pop_front().ok_or(QueueError::EmptyQueue)
     }
-
 }
 
 impl<T, const N: usize> Default for BoundedFifoQueue<T, N> {
