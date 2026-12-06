@@ -41,6 +41,38 @@ impl IncrementalHttpParser {
         self.has_content_length = false;
         self.keep_alive = true;
     }
+
+    fn find_crlf(buf: &[u8], offset: usize) -> Option<usize> {
+        buf.get(offset..)?
+            .windows(2)
+            .position(|w| w == b"\r\n")
+            .map(|idx| offset + idx)
+    }
+
+    fn validate_request_line(line: &[u8]) -> bool {
+        let mut parts = line.split(|&b| b == b' ');
+
+        let Some(method) = parts.next() else {
+            return false;
+        };
+
+        let Some(uri) = parts.next() else {
+            return false;
+        };
+
+        let Some(version) = parts.next() else {
+            return false;
+        };
+
+        if parts.next().is_some() || method.is_empty() || uri.is_empty() {
+            return false;
+        }
+
+        let valid_method = method.iter().all(|&b| b.is_ascii_uppercase());
+        let valid_version = version == b"HTTP/1.1" || version == b"HTTP/1.0";
+
+        valid_method && valid_version
+    } 
 }
 
 impl Default for IncrementalHttpParser {
