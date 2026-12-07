@@ -98,6 +98,10 @@ impl IncrementalHttpParser {
 
         if let Some(crlf_pos) = IncrementalHttpParser::find_crlf(buf, 0) {
 
+            if crlf_pos > self.max_header_bytes {
+                return ParseStep::Event(ProtocolEvent::ErrSyn);
+            }
+
             let line = &buf[..crlf_pos];
             if !IncrementalHttpParser::validate_request_line(line) {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
