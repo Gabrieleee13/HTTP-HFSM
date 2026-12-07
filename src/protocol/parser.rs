@@ -139,6 +139,19 @@ impl IncrementalHttpParser {
                     ParseStep::Event(ProtocolEvent::NoBody)
                 };
             }
+
+            let Some(colon_idx) = line.iter().position(|&b| b == b':') else {
+                return ParseStep::Event(ProtocolEvent::ErrSyn);
+            };
+
+            let name = IncrementalHttpParser::trim_ascii_whitespace(&line[..colon_idx]);
+            let value = IncrementalHttpParser::trim_ascii_whitespace(&line[colon_idx + 1..]);
+
+            if name.is_empty() {
+                return ParseStep::Event(ProtocolEvent::ErrSyn);
+            }
+
+
         }
     }
 }
