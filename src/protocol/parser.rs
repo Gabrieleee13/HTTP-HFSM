@@ -1,5 +1,5 @@
 use crate::protocol::types::ProtocolEvent;
-use bytes::Bytes;
+use bytes::{Bytes, BytesMut};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ParseStep {
@@ -92,6 +92,27 @@ impl IncrementalHttpParser {
         }
 
         slice
+    }
+
+    fn parse_request_line(&mut self, buf: &BytesMut) -> ParseStep {
+
+        if let Some(crlf_pos) = IncrementalHttpParser::find_crlf(buf, 0) {
+
+            let line = &buf[..crlf_pos];
+            if !IncrementalHttpParser::validate_request_line(line) {
+                return ParseStep::Event(ProtocolEvent::ErrSyn);
+            }
+
+            self.keep_alive = !line.ends_with(b"HTTP/1.0");
+            self.cursor = crlf_pos + 2;
+
+            ParseStep::Event(ProtocolEvent::CrlfOk)
+
+        } else if buf.len() > self.max_header_bytes {
+            ParseStep::Event(ProtocolEvent::ErrSyn)
+        } else {
+            ParseStep::NeedMoreData
+        }
     }
 }
 
