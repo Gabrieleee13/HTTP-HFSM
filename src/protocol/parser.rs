@@ -95,9 +95,7 @@ impl IncrementalHttpParser {
     }
 
     fn parse_request_line(&mut self, buf: &BytesMut) -> ParseStep {
-
         if let Some(crlf_pos) = IncrementalHttpParser::find_crlf(buf, 0) {
-
             if crlf_pos > self.max_header_bytes {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
             }
@@ -111,7 +109,6 @@ impl IncrementalHttpParser {
             self.cursor = crlf_pos + 2;
 
             ParseStep::Event(ProtocolEvent::CrlfOk)
-
         } else if buf.len() > self.max_header_bytes {
             ParseStep::Event(ProtocolEvent::ErrSyn)
         } else {
@@ -119,29 +116,29 @@ impl IncrementalHttpParser {
         }
     }
 
-        fn parse_headers(&mut self, buf: &BytesMut) -> ParseStep {
-            let mut pos = self.cursor;
+    fn parse_headers(&mut self, buf: &BytesMut) -> ParseStep {
+        let mut pos = self.cursor;
 
-            loop {
-                if pos > self.max_header_bytes {
-                    return ParseStep::Event(ProtocolEvent::ErrSyn);
-                }
+        loop {
+            if pos > self.max_header_bytes {
+                return ParseStep::Event(ProtocolEvent::ErrSyn);
+            }
 
-                let Some(rel_crlf) = IncrementalHttpParser::find_crlf(buf, pos) else {
-                    return ParseStep::NeedMoreData;
+            let Some(rel_crlf) = IncrementalHttpParser::find_crlf(buf, pos) else {
+                return ParseStep::NeedMoreData;
+            };
+
+            let line = &buf[pos..rel_crlf];
+            pos = rel_crlf + 2;
+
+            if line.is_empty() {
+                self.cursor = pos;
+                return if self.content_length > 0 {
+                    ParseStep::Event(ProtocolEvent::HasBody)
+                } else {
+                    ParseStep::Event(ProtocolEvent::NoBody)
                 };
-
-                let line = &buf[pos..rel_crlf];
-                pos = rel_crlf + 2;
-
-                if line.is_empty() {
-                    self.cursor = pos;
-                    return if self.content_length > 0 {
-                        ParseStep::Event(ProtocolEvent::HasBody)
-                    } else {
-                        ParseStep::Event(ProtocolEvent::NoBody)
-                    };
-                }
+            }
         }
     }
 }
