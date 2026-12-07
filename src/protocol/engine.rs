@@ -86,4 +86,9 @@ impl<const N: usize> ProtocolEngine<N> {
             );
         }
     }
+    pub fn step(&mut self, event: ProtocolEvent) -> Result<Vec<EngineAction>, TransitionError> {
+        let mut actions: Vec<EngineAction> = Vec::new();
+        self.tick += 1;
+        todo!()
+    }
 }
