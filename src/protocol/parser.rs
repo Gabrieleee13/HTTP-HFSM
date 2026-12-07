@@ -1,4 +1,4 @@
-use crate::protocol::types::{ProtocolEvent, IngressState};
+use crate::protocol::types::{IngressState, ProtocolEvent};
 use bytes::{Bytes, BytesMut};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -152,7 +152,6 @@ impl IncrementalHttpParser {
             }
 
             if name.eq_ignore_ascii_case(b"content-length") {
-
                 if self.has_content_length {
                     return ParseStep::Event(ProtocolEvent::ErrSyn);
                 }
@@ -175,25 +174,19 @@ impl IncrementalHttpParser {
 
                 self.has_content_length = true;
                 self.content_length = len;
-
             } else if name.eq_ignore_ascii_case(b"transfer-encoding") {
-
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
-
             } else if name.eq_ignore_ascii_case(b"connection") {
-
                 if value.eq_ignore_ascii_case(b"close") {
                     self.keep_alive = false;
                 } else if value.eq_ignore_ascii_case(b"keep-alive") {
                     self.keep_alive = true;
                 }
             }
-
         }
     }
 
     fn parse_body(&self, buf: &BytesMut) -> ParseStep {
-
         let required_bytes = self.cursor + self.content_length;
 
         if buf.len() >= required_bytes {
@@ -204,16 +197,14 @@ impl IncrementalHttpParser {
     }
 
     pub fn advance(&mut self, state: IngressState, buf: &mut BytesMut) -> ParseStep {
-
         match state {
-
             IngressState::IngressIdle => {
                 if !buf.is_empty() {
                     ParseStep::Event(ProtocolEvent::NewBytes)
                 } else {
                     ParseStep::NeedMoreData
                 }
-            } 
+            }
 
             IngressState::ReadingReqLine => self.parse_request_line(buf),
             IngressState::ReadingHeaders => self.parse_headers(buf),
