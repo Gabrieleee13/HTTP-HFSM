@@ -118,6 +118,32 @@ impl IncrementalHttpParser {
             ParseStep::NeedMoreData
         }
     }
+
+        fn parse_headers(&mut self, buf: &BytesMut) -> ParseStep {
+            let mut pos = self.cursor;
+
+            loop {
+                if pos > self.max_header_bytes {
+                    return ParseStep::Event(ProtocolEvent::ErrSyn);
+                }
+
+                let Some(rel_crlf) = IncrementalHttpParser::find_crlf(buf, pos) else {
+                    return ParseStep::NeedMoreData;
+                };
+
+                let line = &buf[pos..rel_crlf];
+                pos = rel_crlf + 2;
+
+                if line.is_empty() {
+                    self.cursor = pos;
+                    return if self.content_length > 0 {
+                        ParseStep::Event(ProtocolEvent::HasBody)
+                    } else {
+                        ParseStep::Event(ProtocolEvent::NoBody)
+                    };
+                }
+        }
+    }
 }
 
 impl Default for IncrementalHttpParser {
