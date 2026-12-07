@@ -176,7 +176,19 @@ impl IncrementalHttpParser {
                 self.has_content_length = true;
                 self.content_length = len;
 
+            } else if name.eq_ignore_ascii_case(b"transfer-encoding") {
+
+                return ParseStep::Event(ProtocolEvent::ErrSyn);
+
+            } else if name.eq_ignore_ascii_case(b"connection") {
+
+                if value.eq_ignore_ascii_case(b"close") {
+                    self.keep_alive = false;
+                } else if value.eq_ignore_ascii_case(b"keep-alive") {
+                    self.keep_alive = true;
+                }
             }
+
         }
     }
 }
