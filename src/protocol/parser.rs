@@ -204,7 +204,37 @@ impl IncrementalHttpParser {
     }
 
     pub fn advance(&mut self, state: IngressState, buf: &mut BytesMut) -> ParseStep {
-        todo!()
+
+        match state {
+
+            IngressState::IngressIdle => {
+                if !buf.is_empty() {
+                    ParseStep::Event(ProtocolEvent::NewBytes)
+                } else {
+                    ParseStep::NeedMoreData
+                }
+            } 
+
+            IngressState::ReadingReqLine => self.parse_request_line(buf),
+            IngressState::ReadingHeaders => self.parse_headers(buf),
+            IngressState::ReadingBody => self.parse_body(buf),
+
+            IngressState::Enqueuing => {
+                let total_len = self.cursor + self.content_length;
+                let raw_request = buf.split_to(total_len).freeze();
+                let keep_alive = self.keep_alive;
+                self.reset();
+
+                ParseStep::RequestCompleted {
+                    raw_request,
+                    keep_alive,
+                }
+            }
+
+            IngressState::BackpressurePaused | IngressState::StreamCorrupted => {
+                ParseStep::NeedMoreData
+            }
+        }
     }
 }
 
