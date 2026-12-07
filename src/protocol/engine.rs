@@ -1,7 +1,8 @@
 use bytes::Bytes;
 use crate::protocol::types::{
-    ConnectionState, EgressState, IngressState, ProtocolEvent
+    ConnectionState, EgressState, IngressState, ProtocolEvent, HttpExchange
 };
+use crate::protocol::queue::BoundedFifoQueue;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum EngineAction {
@@ -37,4 +38,13 @@ pub enum TransitionError {
     },
 
     InvariantViolation(&'static str),
+}
+
+pub struct ProtocolEngine<const N: usize> {
+    pub tick: u64,
+    pub conn: ConnectionState,
+    pub ingress: IngressState,
+    pub egress: EgressState,
+    pub queue: BoundedFifoQueue<HttpExchange, N>,
+    next_request_id: u64,
 }
