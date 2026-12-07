@@ -48,3 +48,42 @@ pub struct ProtocolEngine<const N: usize> {
     pub queue: BoundedFifoQueue<HttpExchange, N>,
     next_request_id: u64,
 }
+
+impl<const N: usize> ProtocolEngine<N> {
+
+    pub fn new() -> Self {
+        let engine = Self {
+            tick: 0,
+            conn: ConnectionState::Listening,
+            ingress: IngressState::IngressIdle,
+            egress: EgressState::EgressIdle,
+            queue: BoundedFifoQueue::new(),
+            next_request_id: 1,
+        };
+        engine.assert_invariants();
+        engine
+    }
+
+     fn assert_invariants(&self) {
+        assert!(
+            self.queue.len() <= N,
+            "Violazione del Teorema 5.1: cardinalità della coda eccedente la capacità N"
+        );
+
+        if self.queue.is_full() {
+            assert_ne!(
+                self.ingress,
+                IngressState::Enqueuing,
+                "Violazione dell'Assioma 4.19: stato Enqueuing attivo in presenza di coda satura"
+            );
+        }
+
+        if N == 1 && !self.queue.is_empty() {
+            assert_eq!(
+                self.queue.len(),
+                1,
+                "Violazione del Corollario 5.5.1: cardinalità non unitaria nel regime sequenziale N = 1"
+            );
+        }
+    }
+}
