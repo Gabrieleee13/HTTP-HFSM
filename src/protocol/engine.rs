@@ -1,4 +1,7 @@
 use bytes::Bytes;
+use crate::protocol::types::{
+    ConnectionState, EgressState, IngressState, ProtocolEvent
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum EngineAction {
@@ -21,4 +24,17 @@ pub enum EngineAction {
     WriteErrorResponse(Bytes),
 
     CloseTransport,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum TransitionError {
+
+    InvalidTransition {
+        conn: ConnectionState,
+        ingress: IngressState,
+        egress: EgressState,
+        event: ProtocolEvent,
+    },
+
+    InvariantViolation(&'static str),
 }

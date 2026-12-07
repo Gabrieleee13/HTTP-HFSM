@@ -9,6 +9,7 @@ pub enum ConnectionState {
     Closed,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IngressState {
     IngressIdle,
     ReadingReqLine,
