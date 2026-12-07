@@ -191,6 +191,17 @@ impl IncrementalHttpParser {
 
         }
     }
+
+    fn parse_body(&self, buf: &BytesMut) -> ParseStep {
+
+        let required_bytes = self.cursor + self.content_length;
+
+        if buf.len() >= required_bytes {
+            ParseStep::Event(ProtocolEvent::BodyOk)
+        } else {
+            ParseStep::NeedMoreData
+        }
+    }
 }
 
 impl Default for IncrementalHttpParser {
