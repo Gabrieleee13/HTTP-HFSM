@@ -1,8 +1,11 @@
 use bytes::Bytes;
 use crate::protocol::types::{
-    ConnectionState, EgressState, IngressState, ProtocolEvent, HttpExchange
+    ConnectionState, EgressState, IngressState, ProtocolEvent, HttpExchange, RequestState
 };
 use crate::protocol::queue::BoundedFifoQueue;
+
+const BAD_REQUEST_400: &[u8] =
+    b"HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 12\r\nConnection: close\r\n\r\nBad Request\n";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum EngineAction {
@@ -86,9 +89,107 @@ impl<const N: usize> ProtocolEngine<N> {
             );
         }
     }
+
     pub fn step(&mut self, event: ProtocolEvent) -> Result<Vec<EngineAction>, TransitionError> {
-        let mut actions: Vec<EngineAction> = Vec::new();
+
+        let mut actions = Vec::new();
         self.tick += 1;
-        todo!()
+
+        match event {
+            ProtocolEvent::TcpSynAck if self.conn == ConnectionState::Listening => {
+                self.conn = ConnectionState::Handshaking;
+            }
+
+            ProtocolEvent::TlsOk | ProtocolEvent::NoTls if self.conn == ConnectionState::Handshaking => {
+                self.conn = ConnectionState::Active;
+            }
+
+            ProtocolEvent::TlsErr if self.conn == ConnectionState::Handshaking => {
+                self.conn = ConnectionState::Closed;
+                actions.push(EngineAction::CloseTransport);
+            }
+
+            ProtocolEvent::CloseReq if self.conn == ConnectionState::Active => {
+                self.conn = ConnectionState::Draining;
+            }
+
+            ProtocolEvent::Timeout | ProtocolEvent::TcpFinRst if self.conn != ConnectionState::Closed => {
+                self.conn = ConnectionState::Closed;
+                actions.push(EngineAction::CloseTransport);
+            }
+
+            ProtocolEvent::NewBytes if self.conn == ConnectionState::Active && self.ingress == IngressState::IngressIdle => {
+                self.ingress = IngressState::ReadingReqLine;
+            }
+
+            ProtocolEvent::CrlfOk if self.ingress == IngressState::ReadingReqLine => {
+                self.ingress = IngressState::ReadingHeaders;
+            }
+
+            ProtocolEvent::HasBody if self.ingress == IngressState::ReadingHeaders => {
+                self.ingress = IngressState::ReadingBody;
+            }
+
+            ProtocolEvent::NoBody if self.ingress == IngressState::ReadingHeaders => {
+                self.ingress = IngressState::Enqueuing;
+            }
+
+            ProtocolEvent::BodyOk if self.ingress == IngressState::ReadingBody => {
+                self.ingress = IngressState::Enqueuing;
+            }
+
+            ProtocolEvent::ErrSyn if matches!(self.ingress, IngressState::ReadingReqLine| IngressState::ReadingHeaders| IngressState::ReadingBody) => {
+                self.ingress = IngressState::StreamCorrupted;
+                if self.conn == ConnectionState::Active {
+                    self.conn = ConnectionState::Draining;
+                }
+                if !matches!(self.egress, EgressState::WritingHeaders | EgressState::WritingBody) {
+                    actions.push(EngineAction::WriteErrorResponse(Bytes::from_static(BAD_REQUEST_400,)));
+                }
+            }
+
+            _ => {
+                return Err(TransitionError::InvalidTransition {
+                    conn: self.conn,
+                    ingress: self.ingress,
+                    egress: self.egress,
+                    event,
+                });
+            }
+        }
+
+        self.advance_internal(&mut actions)?;
+        self.assert_invariants();
+        Ok(actions)
+    }
+
+    fn advance_internal(&mut self, actions: &mut Vec<EngineAction>) -> Result<(), TransitionError> {
+
+        if matches!(self.egress, EgressState::EgressIdle | EgressState::WaitingHeadOfLine) {
+            if let Some(head) = self.queue.head() {
+                if head.state == RequestState::ReadyToSend {
+                    self.egress = EgressState::WritingHeaders;
+                    if let Some(headers) = head.response_headers.clone() {
+                        actions.push(EngineAction::WriteResponseHeaders {
+                            id: head.id,
+                            headers,
+                        });
+                    }
+                    self.egress = EgressState::WritingBody;
+                    if let Some(body) = head.response_body.clone() {
+                        actions.push(EngineAction::WriteResponseBody { id: head.id, body });
+                    }
+                } else {
+                    self.egress = EgressState::WaitingHeadOfLine;
+                }
+            }
+        }
+
+        if self.conn == ConnectionState::Draining && self.queue.is_empty() && self.egress == EgressState::EgressIdle {
+            self.conn = ConnectionState::Closed;
+            actions.push(EngineAction::CloseTransport);
+        }
+
+        Ok(())
     }
 }
