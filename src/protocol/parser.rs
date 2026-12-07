@@ -1,4 +1,4 @@
-use crate::protocol::types::ProtocolEvent;
+use crate::protocol::types::{ProtocolEvent, IngressState};
 use bytes::{Bytes, BytesMut};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -201,6 +201,10 @@ impl IncrementalHttpParser {
         } else {
             ParseStep::NeedMoreData
         }
+    }
+
+    pub fn advance(&mut self, state: IngressState, buf: &mut BytesMut) -> ParseStep {
+        todo!()
     }
 }
 
