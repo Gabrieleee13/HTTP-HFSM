@@ -151,7 +151,32 @@ impl IncrementalHttpParser {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
             }
 
+            if name.eq_ignore_ascii_case(b"content-length") {
 
+                if self.has_content_length {
+                    return ParseStep::Event(ProtocolEvent::ErrSyn);
+                }
+
+                let Ok(val_str) = std::str::from_utf8(value) else {
+                    return ParseStep::Event(ProtocolEvent::ErrSyn);
+                };
+
+                if !val_str.bytes().all(|b| b.is_ascii_digit()) {
+                    return ParseStep::Event(ProtocolEvent::ErrSyn);
+                }
+
+                let Ok(len) = val_str.parse::<usize>() else {
+                    return ParseStep::Event(ProtocolEvent::ErrSyn);
+                };
+
+                if len > self.max_body_bytes {
+                    return ParseStep::Event(ProtocolEvent::ErrSyn);
+                }
+
+                self.has_content_length = true;
+                self.content_length = len;
+
+            }
         }
     }
 }
