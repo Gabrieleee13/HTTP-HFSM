@@ -45,7 +45,27 @@ pub fn build_application_handler() -> RequestHandler {
             match fs::read(&fs_path).await {
 
                 Ok(content) => {
+                    let mime: &str = detect_mime_type(&fs_path);
+                    let headers: String = format!(
+                        "HTTP/1.1 200 OK\r\n\
+                         Content-Type: {}\r\n\
+                         Content-Length: {}\r\n\
+                         Server: http11-fsm-rust\r\n\
+                         \r\n",
+                        mime,
+                        content.len()
+                    );
 
+                    let body: Bytes = if method == "HEAD" {
+                        Bytes::new()
+                    } else {
+                        Bytes::from(content)
+                    };
+
+                    HttpResponse {
+                        headers: Bytes::from(headers),
+                        body,
+                    };
                 }
 
                 Err(err) => {
@@ -97,4 +117,17 @@ fn sanitize_uri_path(uri: &str) -> Option<PathBuf> {
     }
 
     Some(clean)
+}
+
+fn detect_mime_type(path: &Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()) {
+        Some("html") | Some("htm") => "text/html; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("js") => "application/javascript; charset=utf-8",
+        Some("json") => "application/json; charset=utf-8",
+        Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("svg") => "image/svg+xml",
+        _ => "application/octet-stream",
+    }
 }
