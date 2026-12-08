@@ -43,7 +43,7 @@ pub struct ProtocolEngine<const N: usize> {
 
 impl<const N: usize> ProtocolEngine<N> {
     pub fn new() -> Self {
-        let engine = Self {
+        let engine: ProtocolEngine<N> = Self {
             tick: 0,
             conn: ConnectionState::Listening,
             ingress: IngressState::IngressIdle,
