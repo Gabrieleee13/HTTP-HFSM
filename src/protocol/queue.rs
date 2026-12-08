@@ -17,7 +17,7 @@ pub struct BoundedFifoQueue<T, const N: usize> {
 impl<T, const N: usize> BoundedFifoQueue<T, N> {
     const _ASSERT_NON_ZERO_CAPACITY: () = assert!(
         N >= 1,
-        "Il parametro di capacità N della coda FIFO deve soddisfare N >= 1"
+        "The length of the FIFO queue must be greater or equal then 1"
     );
 
     pub fn new() -> Self {

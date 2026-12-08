@@ -66,14 +66,14 @@ impl<const N: usize> ProtocolEngine<N> {
     fn assert_invariants(&self) {
         assert!(
             self.queue.len() <= N,
-            "Violazione del Teorema 5.1: cardinalità della coda eccedente la capacità N"
+            "Cardinality exceeds capacity N"
         );
 
         if self.queue.is_full() {
             assert_ne!(
                 self.ingress,
                 IngressState::Enqueuing,
-                "Violazione dell'Assioma 4.19: stato Enqueuing attivo in presenza di coda satura"
+                "Enqueuing state active while the queue is full"
             );
         }
 
@@ -81,7 +81,7 @@ impl<const N: usize> ProtocolEngine<N> {
             assert_eq!(
                 self.queue.len(),
                 1,
-                "Violazione del Corollario 5.5.1: cardinalità non unitaria nel regime sequenziale N = 1"
+                "Non-unitary cardinality in the N = 1 sequential regime"
             );
         }
     }
@@ -204,7 +204,7 @@ impl<const N: usize> ProtocolEngine<N> {
             .iter_mut()
             .find(|r| r.id == id)
             .ok_or(TransitionError::InvariantViolation(
-                "Completamento notificato per un identificativo assente dalla coda FIFO",
+                "Completion notified for an identifier absent from the FIFO queue",
             ))?;
 
         req.response_headers = Some(headers);
@@ -219,7 +219,7 @@ impl<const N: usize> ProtocolEngine<N> {
     pub fn notify_response_sent(&mut self) -> Result<Vec<EngineAction>, TransitionError> {
         if self.egress != EgressState::WritingBody {
             return Err(TransitionError::InvariantViolation(
-                "Notifica di trasmissione completata invocata al di fuori dello stato WritingBody",
+                "Transmission-complete notification invoked outside of the WritingBody state",
             ));
         }
 
@@ -229,7 +229,7 @@ impl<const N: usize> ProtocolEngine<N> {
         self.egress = EgressState::Dequeuing;
 
         self.queue.dequeue().map_err(|_| {
-            TransitionError::InvariantViolation("Tentativo di estrazione su coda FIFO vuota")
+            TransitionError::InvariantViolation("Attempt to extract from an empty FIFO queue")
         })?;
 
         self.egress = EgressState::EgressIdle;
@@ -247,7 +247,7 @@ impl<const N: usize> ProtocolEngine<N> {
 
         if self.ingress != IngressState::Enqueuing {
             return Err(TransitionError::InvariantViolation(
-                "Operazione di accodamento invocata al di fuori dello stato Enqueuing",
+                "Enqueue operation invoked outside of the Enqueuing state",
             ));
         }
 
@@ -265,7 +265,7 @@ impl<const N: usize> ProtocolEngine<N> {
         };
 
         let outcome = self.queue.enqueue(exchange).map_err(|_| {
-            TransitionError::InvariantViolation("Superamento della capacità massima N della coda")
+            TransitionError::InvariantViolation("Exceeding the maximum queue capacity N")
         })?;
 
         match outcome {
