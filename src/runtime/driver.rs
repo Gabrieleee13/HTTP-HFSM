@@ -9,6 +9,7 @@ use crate::protocol::engine::{ProtocolEngine, TransitionError, EngineAction};
 use crate::protocol::parser::{IncrementalHttpParser, ParseStep};
 use crate::protocol::types::{ProtocolEvent, IngressState, ConnectionState};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::time::sleep;
 
 #[derive(Debug)]
 pub struct HttpResponse {
@@ -65,7 +66,56 @@ impl<const N: usize> ConnectionDriver<N> {
 
     pub async fn run(mut self) -> Result<(), TransitionError> {
         self.drain_parser_steps().await?;
-        todo!()
+
+        while self.engine.conn != ConnectionState::Closed {
+            let can_read_from_socket = self.engine.conn == ConnectionState::Active
+                && !matches!(
+                    self.engine.ingress,
+                    IngressState::BackpressurePaused | IngressState::StreamCorrupted
+                );
+
+            let timeout_fut = sleep(self.idle_timeout);
+            tokio::pin!(timeout_fut);
+
+            tokio::select! {
+                read_res = self.stream.read_buf(&mut self.read_buf), if can_read_from_socket => {
+                    match read_res {
+                        Ok(0) => {
+                            let actions = self.engine.step(ProtocolEvent::TcpFinRst)?;
+                            self.execute_actions(actions).await?;
+                        }
+
+                        Ok(_) => {
+                            self.drain_parser_steps().await?;
+                        }
+
+                        Err(_) => {
+                            let actions = self.engine.step(ProtocolEvent::TcpFinRst)?;
+                            self.execute_actions(actions).await?;
+                        }
+                    }
+                }
+
+                Some(completed) = self.exec_rx.recv() => {
+                    let actions = self.engine.complete_request_execution(
+                        completed.id,
+                        completed.response.headers,
+                        completed.response.body,
+                    )?;
+
+                    self.execute_actions(actions).await?;
+
+                    self.drain_parser_steps().await?;
+                }
+
+                _ = &mut timeout_fut => {
+                    let actions = self.engine.step(ProtocolEvent::Timeout)?;
+                    self.execute_actions(actions).await?;
+                }
+            }
+        }
+
+        Ok(())
     }
 
     async fn drain_parser_steps(&mut self) -> Result<(), TransitionError> {
