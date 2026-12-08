@@ -1,4 +1,4 @@
-use crate::protocol::queue::BoundedFifoQueue;
+use crate::protocol::queue::{BoundedFifoQueue, EnqueueOutcome};
 use crate::protocol::types::{
     ConnectionState, EgressState, HttpExchange, IngressState, ProtocolEvent, RequestState,
 };
@@ -256,6 +256,56 @@ impl<const N: usize> ProtocolEngine<N> {
         self.assert_invariants();
         Ok(actions)
     }
+
+    pub fn commit_parsed_request(
+        &mut self,
+        raw_request: Bytes,
+        keep_alive: bool,
+    ) -> Result<Vec<EngineAction>, TransitionError> {
+        if self.ingress != IngressState::Enqueuing {
+            return Err(TransitionError::InvariantViolation(
+                "Operazione di accodamento invocata al di fuori dello stato Enqueuing",
+            ));
+        }
+
+        let mut actions = Vec::new();
+        self.tick += 1;
+
+        let id = self.next_request_id;
+        self.next_request_id += 1;
+
+        let exchange = HttpExchange {
+            id,
+            state: RequestState::Executing,
+            response_headers: None,
+            response_body: None,
+        };
+
+        let outcome = self.queue.enqueue(exchange).map_err(|_| {
+            TransitionError::InvariantViolation("Superamento della capacità massima N della coda")
+        })?;
+
+        match outcome {
+            EnqueueOutcome::HasRemainingCapacity => {
+                self.ingress = IngressState::IngressIdle;
+            }
+
+            EnqueueOutcome::CapacityReached => {
+                self.ingress = IngressState::BackpressurePaused;
+            }
+        }
+
+        actions.push(EngineAction::SpawnRequestExecution { id, raw_request });
+
+        if !keep_alive && self.conn == ConnectionState::Active {
+            self.conn = ConnectionState::Draining;
+        }
+
+        self.advance_internal(&mut actions)?;
+        self.assert_invariants();
+        Ok(actions)
+    }
+
 }
 
 impl<const N: usize> Default for ProtocolEngine<N> {
