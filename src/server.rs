@@ -49,8 +49,8 @@ pub fn build_application_handler() -> RequestHandler {
                 }
 
                 Err(err) => {
-                    eprintln!("[ERRORE FS] Impossibile leggere {:?}: {}", fs_path, err);
-                    build_error_response(404, "Not Found", "Risorsa non trovata.\n");
+                    eprintln!("[File System Error] Couldn't read the file {:?}: {}", fs_path, err);
+                    build_error_response(404, "Not Found", "Resource not found on the server\n");
                 }
             }
 
