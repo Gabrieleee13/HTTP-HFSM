@@ -9,14 +9,22 @@ const BAD_REQUEST_400: &[u8] =
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum EngineAction {
-    SpawnRequestExecution { id: u64, raw_request: Bytes },
+    SpawnRequestExecution {
+        id: u64,
+        raw_request: Bytes
+    },
 
-    WriteResponseHeaders { id: u64, headers: Bytes },
+    WriteResponseHeaders {
+        id: u64,
+        headers: Bytes
+    },
 
-    WriteResponseBody { id: u64, body: Bytes },
+    WriteResponseBody {
+        id: u64,
+        body: Bytes 
+    },
 
     WriteErrorResponse(Bytes),
-
     CloseTransport,
 }
 
@@ -87,9 +95,7 @@ impl<const N: usize> ProtocolEngine<N> {
                 self.conn = ConnectionState::Handshaking;
             }
 
-            ProtocolEvent::TlsOk | ProtocolEvent::NoTls
-                if self.conn == ConnectionState::Handshaking =>
-            {
+            ProtocolEvent::TlsOk | ProtocolEvent::NoTls if self.conn == ConnectionState::Handshaking => {
                 self.conn = ConnectionState::Active;
             }
 
@@ -102,17 +108,12 @@ impl<const N: usize> ProtocolEngine<N> {
                 self.conn = ConnectionState::Draining;
             }
 
-            ProtocolEvent::Timeout | ProtocolEvent::TcpFinRst
-                if self.conn != ConnectionState::Closed =>
-            {
+            ProtocolEvent::Timeout | ProtocolEvent::TcpFinRst if self.conn != ConnectionState::Closed => {
                 self.conn = ConnectionState::Closed;
                 actions.push(EngineAction::CloseTransport);
             }
 
-            ProtocolEvent::NewBytes
-                if self.conn == ConnectionState::Active
-                    && self.ingress == IngressState::IngressIdle =>
-            {
+            ProtocolEvent::NewBytes if self.conn == ConnectionState::Active && self.ingress == IngressState::IngressIdle => {
                 self.ingress = IngressState::ReadingReqLine;
             }
 
@@ -133,21 +134,12 @@ impl<const N: usize> ProtocolEngine<N> {
             }
 
             ProtocolEvent::ErrSyn
-                if matches!(
-                    self.ingress,
-                    IngressState::ReadingReqLine
-                        | IngressState::ReadingHeaders
-                        | IngressState::ReadingBody
-                ) =>
-            {
+                if matches!(self.ingress, IngressState::ReadingReqLine | IngressState::ReadingHeaders | IngressState::ReadingBody ) => {
                 self.ingress = IngressState::StreamCorrupted;
                 if self.conn == ConnectionState::Active {
                     self.conn = ConnectionState::Draining;
                 }
-                if !matches!(
-                    self.egress,
-                    EgressState::WritingHeaders | EgressState::WritingBody
-                ) {
+                if !matches!(self.egress, EgressState::WritingHeaders | EgressState::WritingBody ) {
                     actions.push(EngineAction::WriteErrorResponse(Bytes::from_static(
                         BAD_REQUEST_400,
                     )));
@@ -170,10 +162,9 @@ impl<const N: usize> ProtocolEngine<N> {
     }
 
     fn advance_internal(&mut self, actions: &mut Vec<EngineAction>) -> Result<(), TransitionError> {
-        if matches!(
-            self.egress,
-            EgressState::EgressIdle | EgressState::WaitingHeadOfLine
-        ) {
+
+        if matches!(self.egress, EgressState::EgressIdle | EgressState::WaitingHeadOfLine) {
+
             if let Some(head) = self.queue.head() {
                 if head.state == RequestState::ReadyToSend {
                     self.egress = EgressState::WritingHeaders;
@@ -183,20 +174,19 @@ impl<const N: usize> ProtocolEngine<N> {
                             headers,
                         });
                     }
+
                     self.egress = EgressState::WritingBody;
                     if let Some(body) = head.response_body.clone() {
                         actions.push(EngineAction::WriteResponseBody { id: head.id, body });
                     }
+
                 } else {
                     self.egress = EgressState::WaitingHeadOfLine;
                 }
             }
         }
 
-        if self.conn == ConnectionState::Draining
-            && self.queue.is_empty()
-            && self.egress == EgressState::EgressIdle
-        {
+        if self.conn == ConnectionState::Draining && self.queue.is_empty() && self.egress == EgressState::EgressIdle {
             self.conn = ConnectionState::Closed;
             actions.push(EngineAction::CloseTransport);
         }
@@ -204,12 +194,8 @@ impl<const N: usize> ProtocolEngine<N> {
         Ok(())
     }
 
-    pub fn complete_request_execution(
-        &mut self,
-        id: u64,
-        headers: Bytes,
-        body: Bytes,
-    ) -> Result<Vec<EngineAction>, TransitionError> {
+    pub fn complete_request_execution(&mut self, id: u64, headers: Bytes, body: Bytes) -> Result<Vec<EngineAction>, TransitionError> {
+
         let mut actions = Vec::new();
         self.tick += 1;
 
@@ -257,11 +243,8 @@ impl<const N: usize> ProtocolEngine<N> {
         Ok(actions)
     }
 
-    pub fn commit_parsed_request(
-        &mut self,
-        raw_request: Bytes,
-        keep_alive: bool,
-    ) -> Result<Vec<EngineAction>, TransitionError> {
+    pub fn commit_parsed_request(&mut self, raw_request: Bytes, keep_alive: bool) -> Result<Vec<EngineAction>, TransitionError> {
+
         if self.ingress != IngressState::Enqueuing {
             return Err(TransitionError::InvariantViolation(
                 "Operazione di accodamento invocata al di fuori dello stato Enqueuing",
