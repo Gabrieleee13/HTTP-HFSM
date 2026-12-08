@@ -1,7 +1,7 @@
 use bytes::{Bytes, BytesMut};
 use std::net::TcpStream;
 use std::time::Duration;
-use tokio::sync::mpsc::{self, UnboundedSender};
+use tokio::sync::mpsc;
 use std::sync::Arc;
 use std::pin::Pin;
 use std::future::Future;
@@ -42,8 +42,10 @@ impl<const N: usize> ConnectionDriver<N> {
 
             let mut engine: ProtocolEngine<N> = ProtocolEngine::<N>::new();
 
-            let
-                (exec_tx, exec_rx) = mpsc::unbounded_channel::<CompletedExecution>();
+            let (
+                exec_tx,
+                exec_rx
+            ) = mpsc::unbounded_channel::<CompletedExecution>();
 
             let _ = engine.step(ProtocolEvent::TcpSynAck)?;
             let _ = engine.step(ProtocolEvent::NoTls)?;
