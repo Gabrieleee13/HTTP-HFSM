@@ -1,6 +1,7 @@
 use std::{borrow::Cow, str::SplitWhitespace, sync::Arc, time::Duration};
 use std::path::{PathBuf, Component, Path};
 use bytes::Bytes;
+use tokio::fs;
 use crate::runtime::driver::HttpResponse;
 use crate::runtime::driver::RequestHandler;
 
@@ -39,6 +40,18 @@ pub fn build_application_handler() -> RequestHandler {
             fs_path.push(relative_path);
             if fs_path.is_dir() {
                 fs_path.push("index.html");
+            }
+
+            match fs::read(&fs_path).await {
+
+                Ok(content) => {
+
+                }
+
+                Err(err) => {
+                    eprintln!("[ERRORE FS] Impossibile leggere {:?}: {}", fs_path, err);
+                    build_error_response(404, "Not Found", "Risorsa non trovata.\n");
+                }
             }
 
             todo!()
