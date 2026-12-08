@@ -1,4 +1,5 @@
 use std::{borrow::Cow, str::SplitWhitespace, sync::Arc, time::Duration};
+use std::path::{PathBuf, Component, Path};
 use bytes::Bytes;
 use crate::runtime::driver::HttpResponse;
 use crate::runtime::driver::RequestHandler;
@@ -25,6 +26,21 @@ pub fn build_application_handler() -> RequestHandler {
                 return build_error_response(405, "Method Not Allowed", "Method not allowed on the server");
             }
 
+            let raw_path: &str = uri.split('?').next().unwrap_or("/");
+            let relative_path: PathBuf = match sanitize_uri_path(raw_path) {
+                Some(p) => p,
+                None => {
+                    return build_error_response(403, "Forbidden", "Access not allowed ");
+                }
+            };
+
+            let mut fs_path : PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+            fs_path.push("public");
+            fs_path.push(relative_path);
+            if fs_path.is_dir() {
+                fs_path.push("index.html");
+            }
+
             todo!()
         })
     })
@@ -49,4 +65,23 @@ fn build_error_response(status_code: u16, reason: &str, message: &str) -> HttpRe
         headers: Bytes::from(headers),
         body,
     }
+}
+
+fn sanitize_uri_path(uri: &str) -> Option<PathBuf> {
+    let trimmed = uri.trim_start_matches('/');
+    let mut clean = PathBuf::new();
+
+    for component in Path::new(trimmed).components() {
+        match component {
+            Component::Normal(seg) => clean.push(seg),
+            Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+
+    if clean.as_os_str().is_empty() {
+        clean.push("index.html");
+    }
+
+    Some(clean)
 }
