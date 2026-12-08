@@ -36,18 +36,11 @@ pub struct ConnectionDriver<const N: usize> {
 }
 
 impl<const N: usize> ConnectionDriver<N> {
-        pub fn new(
-            stream: TcpStream,
-            handler: RequestHandler,
-            idle_timeout: Duration,
-        ) -> Result<Self, TransitionError> {
+        pub fn new(stream: TcpStream, handler: RequestHandler, idle_timeout: Duration) -> Result<Self, TransitionError> {
 
             let mut engine: ProtocolEngine<N> = ProtocolEngine::<N>::new();
 
-            let (
-                exec_tx,
-                exec_rx
-            ) = mpsc::unbounded_channel::<CompletedExecution>();
+            let (exec_tx,exec_rx) = mpsc::unbounded_channel::<CompletedExecution>();
 
             let _ = engine.step(ProtocolEvent::TcpSynAck)?;
             let _ = engine.step(ProtocolEvent::NoTls)?;
@@ -69,10 +62,7 @@ impl<const N: usize> ConnectionDriver<N> {
 
         while self.engine.conn != ConnectionState::Closed {
             let can_read_from_socket = self.engine.conn == ConnectionState::Active
-                && !matches!(
-                    self.engine.ingress,
-                    IngressState::BackpressurePaused | IngressState::StreamCorrupted
-                );
+                && !matches!(self.engine.ingress, IngressState::BackpressurePaused | IngressState::StreamCorrupted);
 
             let timeout_fut = sleep(self.idle_timeout);
             tokio::pin!(timeout_fut);
@@ -97,14 +87,8 @@ impl<const N: usize> ConnectionDriver<N> {
                 }
 
                 Some(completed) = self.exec_rx.recv() => {
-                    let actions = self.engine.complete_request_execution(
-                        completed.id,
-                        completed.response.headers,
-                        completed.response.body,
-                    )?;
-
+                    let actions = self.engine.complete_request_execution(completed.id, completed.response.headers, completed.response.body)?;
                     self.execute_actions(actions).await?;
-
                     self.drain_parser_steps().await?;
                 }
 
@@ -121,11 +105,8 @@ impl<const N: usize> ConnectionDriver<N> {
     async fn drain_parser_steps(&mut self) -> Result<(), TransitionError> {
         loop {
 
-            if self.engine.conn != ConnectionState::Active
-                || matches!(
-                    self.engine.ingress,
-                    IngressState::BackpressurePaused | IngressState::StreamCorrupted 
-                )
+            if self.engine.conn != ConnectionState::Active 
+                || matches!(self.engine.ingress, IngressState::BackpressurePaused | IngressState::StreamCorrupted)
             {
                 break;
             }        
@@ -138,20 +119,15 @@ impl<const N: usize> ConnectionDriver<N> {
                     self.execute_actions(actions).await?;
                 }
 
-                ParseStep::RequestCompleted {
-                    raw_request,
-                    keep_alive,
-                } => {
-                    let actions = self
-                        .engine
-                        .commit_parsed_request(raw_request, keep_alive)?;
-
+                ParseStep::RequestCompleted {raw_request,keep_alive,} => {
+                    let actions = self.engine.commit_parsed_request(raw_request, keep_alive)?;
                     self.execute_actions(actions).await?;
                 }
 
             }
         }
-        todo!()
+
+        Ok(())
     }
 
     async fn execute_actions(&mut self, mut actions: Vec<EngineAction>) -> Result<(), TransitionError> {
@@ -182,9 +158,7 @@ impl<const N: usize> ConnectionDriver<N> {
                 }
 
                 EngineAction::WriteResponseBody { body, .. } => {
-                    if self.stream.write_all(body).await.is_err()
-                        || self.stream.flush().await.is_err()
-                    {
+                    if self.stream.write_all(body).await.is_err() || self.stream.flush().await.is_err() {
                         let close_actions = self.engine.step(ProtocolEvent::TcpFinRst)?;
                         actions.extend(close_actions);
                     } else {
