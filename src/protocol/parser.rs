@@ -68,8 +68,8 @@ impl IncrementalHttpParser {
             return false;
         }
 
-        let valid_method = method.iter().all(|&b| b.is_ascii_uppercase());
-        let valid_version = version == b"HTTP/1.1" || version == b"HTTP/1.0";
+        let valid_method: bool = method.iter().all(|&b| b.is_ascii_uppercase());
+        let valid_version: bool= version == b"HTTP/1.1" || version == b"HTTP/1.0";
 
         valid_method && valid_version
     }
@@ -100,7 +100,7 @@ impl IncrementalHttpParser {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
             }
 
-            let line = &buf[..crlf_pos];
+            let line: &[u8] = &buf[..crlf_pos];
             if !IncrementalHttpParser::validate_request_line(line) {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
             }
@@ -117,7 +117,7 @@ impl IncrementalHttpParser {
     }
 
     fn parse_headers(&mut self, buf: &BytesMut) -> ParseStep {
-        let mut pos = self.cursor;
+        let mut pos: usize = self.cursor;
 
         loop {
             if pos > self.max_header_bytes {
@@ -128,7 +128,7 @@ impl IncrementalHttpParser {
                 return ParseStep::NeedMoreData;
             };
 
-            let line = &buf[pos..rel_crlf];
+            let line: &[u8] = &buf[pos..rel_crlf];
             pos = rel_crlf + 2;
 
             if line.is_empty() {
@@ -144,8 +144,8 @@ impl IncrementalHttpParser {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
             };
 
-            let name = IncrementalHttpParser::trim_ascii_whitespace(&line[..colon_idx]);
-            let value = IncrementalHttpParser::trim_ascii_whitespace(&line[colon_idx + 1..]);
+            let name: &[u8] = IncrementalHttpParser::trim_ascii_whitespace(&line[..colon_idx]);
+            let value: &[u8] = IncrementalHttpParser::trim_ascii_whitespace(&line[colon_idx + 1..]);
 
             if name.is_empty() {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
