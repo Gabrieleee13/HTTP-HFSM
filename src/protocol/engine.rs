@@ -204,3 +204,9 @@ impl<const N: usize> ProtocolEngine<N> {
         Ok(())
     }
 }
+
+impl<const N: usize> Default for ProtocolEngine<N> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
