@@ -1,12 +1,13 @@
 use bytes::{Bytes, BytesMut};
 use std::net::TcpStream;
 use std::time::Duration;
-use tokio::sync::mpsc;
+use tokio::sync::mpsc::{self, UnboundedSender};
 use std::sync::Arc;
 use std::pin::Pin;
 use std::future::Future;
-use crate::protocol::engine::ProtocolEngine;
+use crate::protocol::engine::{ProtocolEngine, TransitionError};
 use crate::protocol::parser::IncrementalHttpParser;
+use crate::protocol::types::ProtocolEvent;
 
 #[derive(Debug)]
 pub struct HttpResponse {
@@ -30,4 +31,32 @@ pub struct ConnectionDriver<const N: usize> {
     exec_rx: mpsc::UnboundedReceiver<CompletedExecution>,
     handler: RequestHandler,
     idle_timeout: Duration,
+}
+
+impl<const N: usize> ConnectionDriver<N> {
+        pub fn new(
+            stream: TcpStream,
+            handler: RequestHandler,
+            idle_timeout: Duration,
+        ) -> Result<Self, TransitionError> {
+
+            let mut engine: ProtocolEngine<N> = ProtocolEngine::<N>::new();
+
+            let
+                (exec_tx, exec_rx) = mpsc::unbounded_channel::<CompletedExecution>();
+
+            let _ = engine.step(ProtocolEvent::TcpSynAck)?;
+            let _ = engine.step(ProtocolEvent::NoTls)?;
+
+            Ok(Self {
+                stream,
+                engine,
+                parser: IncrementalHttpParser::new(),
+                read_buf: BytesMut::with_capacity(8 * 1024),
+                exec_tx,
+                exec_rx,
+                handler,
+                idle_timeout,
+            })
+    }
 }
