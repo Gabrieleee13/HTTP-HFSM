@@ -203,6 +203,32 @@ impl<const N: usize> ProtocolEngine<N> {
 
         Ok(())
     }
+
+    pub fn complete_request_execution(
+        &mut self,
+        id: u64,
+        headers: Bytes,
+        body: Bytes,
+    ) -> Result<Vec<EngineAction>, TransitionError> {
+        let mut actions = Vec::new();
+        self.tick += 1;
+
+        let req = self
+            .queue
+            .iter_mut()
+            .find(|r| r.id == id)
+            .ok_or(TransitionError::InvariantViolation(
+                "Completamento notificato per un identificativo assente dalla coda FIFO",
+            ))?;
+
+        req.response_headers = Some(headers);
+        req.response_body = Some(body);
+        req.state = RequestState::ReadyToSend;
+
+        self.advance_internal(&mut actions)?;
+        self.assert_invariants();
+        Ok(actions)
+    }
 }
 
 impl<const N: usize> Default for ProtocolEngine<N> {

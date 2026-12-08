@@ -62,6 +62,10 @@ impl<T, const N: usize> BoundedFifoQueue<T, N> {
     pub fn dequeue(&mut self) -> Result<T, QueueError> {
         self.inner.pop_front().ok_or(QueueError::EmptyQueue)
     }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        self.inner.iter_mut()
+    }
 }
 
 impl<T, const N: usize> Default for BoundedFifoQueue<T, N> {
