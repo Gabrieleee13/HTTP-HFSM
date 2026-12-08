@@ -36,7 +36,7 @@ pub struct ConnectionDriver<const N: usize> {
 }
 
 impl<const N: usize> ConnectionDriver<N> {
-        pub fn new(stream: TcpStream, handler: RequestHandler, idle_timeout: Duration) -> Result<Self, TransitionError> {
+    pub fn new(stream: TcpStream, handler: RequestHandler, idle_timeout: Duration) -> Result<Self, TransitionError> {
 
             let mut engine: ProtocolEngine<N> = ProtocolEngine::<N>::new();
 
