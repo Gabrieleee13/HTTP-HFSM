@@ -4,7 +4,6 @@ use bytes::{Bytes, BytesMut};
 #[derive(Debug, PartialEq, Eq)]
 pub enum ParseStep {
     NeedMoreData,
-
     Event(ProtocolEvent),
 
     RequestCompleted {
@@ -50,6 +49,7 @@ impl IncrementalHttpParser {
     }
 
     fn validate_request_line(line: &[u8]) -> bool {
+
         let mut parts = line.split(|&b| b == b' ');
 
         let Some(method) = parts.next() else {
@@ -75,6 +75,7 @@ impl IncrementalHttpParser {
     }
 
     fn trim_ascii_whitespace(mut slice: &[u8]) -> &[u8] {
+
         while let Some((&first, rest)) = slice.split_first() {
             if first == b' ' || first == b'\t' {
                 slice = rest;
@@ -109,6 +110,7 @@ impl IncrementalHttpParser {
             self.cursor = crlf_pos + 2;
 
             ParseStep::Event(ProtocolEvent::CrlfOk)
+
         } else if buf.len() > self.max_header_bytes {
             ParseStep::Event(ProtocolEvent::ErrSyn)
         } else {
@@ -117,6 +119,7 @@ impl IncrementalHttpParser {
     }
 
     fn parse_headers(&mut self, buf: &BytesMut) -> ParseStep {
+
         let mut pos: usize = self.cursor;
 
         loop {
@@ -152,6 +155,7 @@ impl IncrementalHttpParser {
             }
 
             if name.eq_ignore_ascii_case(b"content-length") {
+
                 if self.has_content_length {
                     return ParseStep::Event(ProtocolEvent::ErrSyn);
                 }
@@ -174,9 +178,12 @@ impl IncrementalHttpParser {
 
                 self.has_content_length = true;
                 self.content_length = len;
+
             } else if name.eq_ignore_ascii_case(b"transfer-encoding") {
                 return ParseStep::Event(ProtocolEvent::ErrSyn);
+
             } else if name.eq_ignore_ascii_case(b"connection") {
+
                 if value.eq_ignore_ascii_case(b"close") {
                     self.keep_alive = false;
                 } else if value.eq_ignore_ascii_case(b"keep-alive") {
@@ -187,6 +194,7 @@ impl IncrementalHttpParser {
     }
 
     fn parse_body(&self, buf: &BytesMut) -> ParseStep {
+
         let required_bytes = self.cursor + self.content_length;
 
         if buf.len() >= required_bytes {
@@ -198,6 +206,7 @@ impl IncrementalHttpParser {
 
     pub fn advance(&mut self, state: IngressState, buf: &mut BytesMut) -> ParseStep {
         match state {
+
             IngressState::IngressIdle => {
                 if !buf.is_empty() {
                     ParseStep::Event(ProtocolEvent::NewBytes)
