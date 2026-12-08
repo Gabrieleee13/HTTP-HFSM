@@ -229,6 +229,33 @@ impl<const N: usize> ProtocolEngine<N> {
         self.assert_invariants();
         Ok(actions)
     }
+
+    pub fn notify_response_sent(&mut self) -> Result<Vec<EngineAction>, TransitionError> {
+        if self.egress != EgressState::WritingBody {
+            return Err(TransitionError::InvariantViolation(
+                "Notifica di trasmissione completata invocata al di fuori dello stato WritingBody",
+            ));
+        }
+
+        let mut actions = Vec::new();
+        self.tick += 1;
+
+        self.egress = EgressState::Dequeuing;
+
+        self.queue.dequeue().map_err(|_| {
+            TransitionError::InvariantViolation("Tentativo di estrazione su coda FIFO vuota")
+        })?;
+
+        self.egress = EgressState::EgressIdle;
+
+        if self.ingress == IngressState::BackpressurePaused && !self.queue.is_full() {
+            self.ingress = IngressState::IngressIdle;
+        }
+
+        self.advance_internal(&mut actions)?;
+        self.assert_invariants();
+        Ok(actions)
+    }
 }
 
 impl<const N: usize> Default for ProtocolEngine<N> {
