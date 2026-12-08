@@ -7,7 +7,7 @@ use std::pin::Pin;
 use std::future::Future;
 use crate::protocol::engine::{ProtocolEngine, TransitionError};
 use crate::protocol::parser::IncrementalHttpParser;
-use crate::protocol::types::ProtocolEvent;
+use crate::protocol::types::{ProtocolEvent, IngressState, ConnectionState};
 
 #[derive(Debug)]
 pub struct HttpResponse {
@@ -60,5 +60,31 @@ impl<const N: usize> ConnectionDriver<N> {
                 handler,
                 idle_timeout,
             })
+    }
+
+    pub async fn run(mut self) -> Result<(), TransitionError> {
+        self.drain_parser_steps().await?;
+        todo!()
+    }
+
+    async fn drain_parser_steps(&mut self) -> Result<(), TransitionError> {
+        loop {
+
+            if self.engine.conn != ConnectionState::Active
+                || matches!(
+                    self.engine.ingress,
+                    IngressState::BackpressurePaused | IngressState::StreamCorrupted 
+                )
+            {
+                break;
+            }        
+
+            match self.parser.advance(self.engine.ingress, &mut self.read_buf) {
+                _ => {
+                    
+                }
+            }
+        }
+        todo!()
     }
 }
