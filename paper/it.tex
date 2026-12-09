@@ -31,7 +31,10 @@
    sincronizzazione, come l’\textit{HTTP Request Smuggling}. Per ovviare a tali problematiche, questo lavoro
    propone un modello di gestione degli stream basato su una Macchina a Stati Finiti Gerarchica (HFSM) parametrica,
    progettata e sviluppata seguendo il paradigma \textit{sans-I/O} con lo scopo di isolare
-   la logica deterministica di controllo dalle operazioni di rete asincrone.
+   la logica deterministica di controllo dalle operazioni di rete asincrone. Il comportamento del modello viene 
+   prima formalizzato usando la Logica Classica Predicativa ($LC_p$) e, in seguito, tramite la ricerca di contromodelli, 
+   viene dimostrata l’invarianza delle sue proprietà, quali il rispetto dei limiti di capacità delle code,
+   il mantenimento dell’ordinamento FIFO e l’assenza di stalli permanenti (\textit{deadlock freedom}).
 \end{abstract}
 
 \end{document}
