@@ -24,7 +24,11 @@
 \maketitle
 
 \begin{abstract}
-    
+   Quando si parla di gestione concorrente su runtime asincroni del protocollo HTTP/1.1, sono molte le criticità che si manifestano. 
+   Data l’inesistenza di delimitatori di messaggio nello \textit{stream} TCP e la presenza del vincolo di risposta FIFO, i web server
+   sono soggetti a fenomeni problematici come l’Head-of-Line blocking, l’esaurimento della memoria 
+   in assenza di contropressione (\textit{backpressure}) e tutte le vulnerabilità dovute alla mancata 
+   sincronizzazione, come l’\textit{HTTP Request Smuggling}. 
 \end{abstract}
 
 \end{document}
