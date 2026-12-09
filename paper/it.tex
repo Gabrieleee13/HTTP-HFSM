@@ -28,7 +28,10 @@
    Data l’inesistenza di delimitatori di messaggio nello \textit{stream} TCP e la presenza del vincolo di risposta FIFO, i web server
    sono soggetti a fenomeni problematici come l’Head-of-Line blocking, l’esaurimento della memoria 
    in assenza di contropressione (\textit{backpressure}) e tutte le vulnerabilità dovute alla mancata 
-   sincronizzazione, come l’\textit{HTTP Request Smuggling}. 
+   sincronizzazione, come l’\textit{HTTP Request Smuggling}. Per ovviare a tali problematiche, questo lavoro
+   propone un modello di gestione degli stream basato su una Macchina a Stati Finiti Gerarchica (HFSM) parametrica,
+   progettata e sviluppata seguendo il paradigma \textit{sans-I/O} con lo scopo di isolare
+   la logica deterministica di controllo dalle operazioni di rete asincrone.
 \end{abstract}
 
 \end{document}
