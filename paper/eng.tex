@@ -1,30 +1,43 @@
-\documentclass[a4paper,11pt]{article}
+\documentclass[11pt, a4paper]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[english]{babel}
-\usepackage{graphicx}
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{amsthm}
-\usepackage{ebproof}
-\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
 
 \theoremstyle{definition}
-\newtheorem{definition}{Definition}[section]
-\newtheorem{lemma}{Lemma}[section]
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
 
-\title{\textbf{Formal Modeling and Deterministic Sans-I/O Implementation of a Bounded-Pipelining HTTP/1.1 Server Using Hierarchical Finite State Machines}}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
 
-\author{\textbf{Gabriele Lotti} \\ University of Padua \\ Department of Mathematics ``\textit{Tullio Levi-Civita}''}
-\date{WIP}
+\numberwithin{equation}{section} 
+
+\title[Formal Modeling and Implementation of a HTTP/1.1 Server]{
+    Formal Modeling and Deterministic Sans-I/O Implementation of a Bounded-Pipelining HTTP/1.1 Server Using Hierarchical Finite State Machines
+}
+
+\author{GABRIELE LOTTI}
+\address{Department of Mathematics ``Tullio Levi-Civita'', University Of Padua}
+\email{gabriele.lotti@studenti.unipd.it}
+
+\keywords{HTTP/1.1, $HFSM$, $LC_{p}$, $LPO$}
 
 \begin{document}
-\maketitle
 
 \begin{abstract}
-    
+    While dealing with concurrent management of the HTTP/1.1 protocol on asynchronous runtime there are many critical issues that emerge.
+    Due to the non-existence of messages delimiters in the TCP stream and the presence of a FIFO response constraint, 
+    web servers are exposed to many problems such as Head-of-Line blocking, memory exhaustion in the absence of backpressure, 
+    and various vulnerabilities stemming from a lack of synchronization like HTTP Request Smuggling.
 \end{abstract}
+
+\maketitle
+
+\section{Introduction}
 
 \end{document}
