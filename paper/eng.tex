@@ -41,6 +41,12 @@
 
     The model's behavior is first formalized using first-order logic, and then the invariance of its properties, 
     such as adherence to queue capacity limits, preservation of FIFO ordering, and the absence of permanent stalls (deadlock freedom), is proven.
+
+    The resulting guarantees are then realized through the development of a minimal web server, implemented in Rust
+    on top of the Tokio asynchronous runtime, that reflects all the demonstrated properties.
+
+    By using the static type system, ownership model, and const generics, memory safety is guaranteed at compile time, avoiding any errors
+    that could violate the properties of the architecture.
 \end{abstract}
 
 \maketitle
