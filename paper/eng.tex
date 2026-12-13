@@ -34,25 +34,27 @@
     Due to the non-existence of messages delimiters in the TCP stream and the presence of a FIFO response constraint, 
     web servers are exposed to many problems such as Head-of-Line blocking, memory exhaustion in the absence of backpressure, 
     and various vulnerabilities stemming from a lack of synchronization like HTTP Request Smuggling.
-
     To address these issues, this work proposes a stream management model based on a parametric Hierarchical Finite State Machine (HFSM),
     designed and developed according to the sans-I/O paradigm with the goal of isolating deterministic control logic from asynchronous network
-    operations.
-
-    The model's behavior is first formalized using first-order logic, and then the invariance of its properties, 
+    operations. The model's behavior is first formalized using first-order logic, and then the invariance of its properties, 
     such as adherence to queue capacity limits, preservation of FIFO ordering, and the absence of permanent stalls (deadlock freedom), is proven.
-
     The resulting guarantees are then realized through the development of a minimal web server, implemented in Rust
-    on top of the Tokio asynchronous runtime, that reflects all the demonstrated properties.
-
-    By using the static type system, ownership model, and const generics, memory safety is guaranteed at compile time, avoiding any errors
-    that could violate the properties of the architecture.
-
+    on top of the Tokio asynchronous runtime, that reflects all the demonstrated properties. By using the static type system, ownership model,
+    and const generics, memory safety is guaranteed at compile time, avoiding any errors that could violate the properties of the architecture.
     Finally, even in the software implementation, it is possible to verify system properties using test modules (\texttt{\#[cfg(test)]}).
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}
+    \subsection{Context and Motivations}
+        HTTP version 1.1 (HTTP/1.1), defined in RFC 9112 (June 2022), is an application-layer protocol that operates using discrete messages,
+        requests and responses, implemented on top of the Transmission Control Protocol (TCP). TCP is a transport-layer protocol that abstracts
+        the network as a continuous, bidirectional, and unstructured stream of bytes. In the early years of the protocol, 
+        in version 1.0 (HTTP/1.0), HTTP required opening a dedicated connection for every request–response exchange. 
+        Each stream was established via a three-way handshake, through which the client and server negotiated the connection parameters. 
+        This establishment phase was followed by a congestion control phase known as slow start. Because the channel was closed immediately after
+        the server sent its response, the congestion window could never reach a steady state; As a result, socket byte transfers became inefficient.
+
 
 \end{document}
