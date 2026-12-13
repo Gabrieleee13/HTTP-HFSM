@@ -34,6 +34,11 @@
     Due to the non-existence of messages delimiters in the TCP stream and the presence of a FIFO response constraint, 
     web servers are exposed to many problems such as Head-of-Line blocking, memory exhaustion in the absence of backpressure, 
     and various vulnerabilities stemming from a lack of synchronization like HTTP Request Smuggling.
+
+    To address these issues, this work proposes a stream management model based on a parametric Hierarchical Finite State Machine (HFSM),
+    designed and developed according to the sans-I/O paradigm with the goal of isolating deterministic control logic from asynchronous network
+    operations.
+
 \end{abstract}
 
 \maketitle
